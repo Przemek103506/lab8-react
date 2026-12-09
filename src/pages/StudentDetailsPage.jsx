@@ -1,14 +1,48 @@
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
+import { studentsApi } from "../api/studentsApi"
 
-export default function StudentDetailsPage({ students }) {
+export default function StudentDetailsPage() {
   const { id } = useParams()
-  const student = students.find(s => s.id === Number(id))
+  const [student, setStudent] = useState(null)
+  const [status, setStatus] = useState("loading")
+  const [error, setError] = useState("")
 
-  if (!student) {
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadStudent() {
+      setStatus("loading")
+      setError("")
+      try {
+        const data = await studentsApi.getById(id, {
+          signal: controller.signal
+        })
+        setStudent(data)
+        setStatus("data")
+      } catch (err) {
+        if (err.name === "AbortError") return
+        setError(
+          err.status === 404
+            ? "Student nie istnieje."
+            : err.message
+        )
+        setStatus("error")
+      }
+    }
+
+    loadStudent()
+    return () => controller.abort()
+  }, [id])
+
+  if (status === "loading") {
+    return <p>Ładowanie...</p>
+  }
+
+  if (status === "error") {
     return (
       <section className="student-details">
-        <h2>Nie znaleziono studenta</h2>
-        <p>Nie znaleziono studenta.</p>
+        <p role="alert">{error}</p>
         <Link to="/students" className="btn-link">
           Powrót do listy
         </Link>
@@ -17,24 +51,32 @@ export default function StudentDetailsPage({ students }) {
   }
 
   return (
-    <section className="student-details">
+    <article className="student-details">
       <h1>{student.fullName}</h1>
-      <p><strong>ID:</strong> {student.id}</p>
       <p><strong>E-mail:</strong> {student.email}</p>
       <p><strong>Miasto:</strong> {student.city}</p>
-      <p><strong>Kierunek:</strong> {student.fieldOfStudy}</p>
-      <p><strong>Rok studiów:</strong> {student.year}</p>
-      <p><strong>Status:</strong> {student.active ? "Aktywny" : "Nieaktywny"}</p>
       <p>
-        <strong>Data dodania:</strong>{" "}
-        {new Date(student.createdAt).toLocaleString("pl-PL")}
+        <strong>Kierunek i rok:</strong> {student.fieldOfStudy}, rok {student.year}
       </p>
+      <p>
+        <strong>Status:</strong> {student.active ? "aktywny" : "nieaktywny"}
+      </p>
+      <p><strong>ID:</strong> {student.id}</p>
+      {student.createdAt && (
+        <p>
+          <strong>Data utworzenia:</strong>{" "}
+          {new Date(student.createdAt).toLocaleString("pl-PL")}
+        </p>
+      )}
 
       <div className="student-actions">
+        <Link to={`/students/${student.id}/edit`} className="btn-link">
+          Edytuj
+        </Link>
         <Link to="/students" className="btn-link">
           Powrót do listy
         </Link>
       </div>
-    </section>
+    </article>
   )
 }
