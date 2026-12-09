@@ -4,6 +4,7 @@ export default function StudentCard({
   student,
   selected,
   toggling = false,
+  deleting = false,
   onSelect,
   onDelete,
   onToggleActive
@@ -42,11 +43,11 @@ export default function StudentCard({
 
         <button
           type="button"
-          disabled={!onDelete}
+          disabled={!onDelete || deleting}
           aria-label={`Usuń ${student.fullName}`}
           onClick={() => onDelete?.(student.id)}
         >
-          Usuń
+          {deleting ? "Usuwanie..." : "Usuń"}
         </button>
       </div>
     </article>

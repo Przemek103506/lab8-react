@@ -25,6 +25,7 @@ export default function StudentsPage() {
   const [serverErrors, setServerErrors] = useState({})
 
   const [togglingId, setTogglingId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
   const [actionError, setActionError] = useState("")
 
   const hasActiveFilters = false
@@ -82,6 +83,25 @@ export default function StudentsPage() {
       setActionError(err.message)
     } finally {
       setTogglingId(null)
+    }
+  }
+
+  async function handleDelete(id) {
+    if (!window.confirm("Czy na pewno usunąć studenta?")) return
+
+    setDeletingId(id)
+    setActionError("")
+    try {
+      await studentsApi.remove(id)
+      setReloadKey(key => key + 1)
+    } catch (err) {
+      if (err.status === 404) {
+        setActionError("Student nie istnieje lub został już usunięty.")
+      } else {
+        setActionError(err.message)
+      }
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -143,7 +163,9 @@ export default function StudentsPage() {
           students={pageData.items}
           totalCount={pageData.total}
           togglingId={togglingId}
+          deletingId={deletingId}
           onSelect={id => navigate(`/students/${id}`)}
+          onDelete={handleDelete}
           onToggleActive={handleToggleActive}
         />
       )}
