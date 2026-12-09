@@ -1,108 +1,84 @@
-import { useState } from "react"
-import StudentSummary from "../components/StudentSummary"
-import StudentForm from "../components/StudentForm"
-import StudentFilters from "../components/StudentFilters"
+import { useEffect, useState } from "react"
+import { useNavigate } from "react-router"
+import { studentsApi } from "../api/studentsApi"
 import StudentList from "../components/StudentList"
-import StudentDetails from "../components/StudentDetails"
-import { filterStudents } from "../utils/studentFilters"
 
-export default function StudentsPage({
-  students,
-  onAdd,
-  onDelete,
-  onToggleActive,
-  onReset
-}) {
-  const [selectedId, setSelectedId] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
-  const [fieldOfStudy, setFieldOfStudy] = useState("")
-  const [sort, setSort] = useState("fullName")
-  const [order, setOrder] = useState("asc")
+export default function StudentsPage() {
+  const navigate = useNavigate()
 
-  function handleAddStudent(data) {
-    onAdd(data)
-    setIsFormOpen(false)
-  }
-
-  function handleDeleteStudent(id) {
-    onDelete(id)
-    setSelectedId(current => (current === id ? null : current))
-  }
-
-  function handleReset() {
-    onReset()
-    setSelectedId(null)
-    setSearchQuery("")
-    setFieldOfStudy("")
-  }
-
-  const visibleStudents = filterStudents(students, {
-    searchQuery,
-    fieldOfStudy,
-    sort,
-    order
+  const [pageData, setPageData] = useState({
+    items: [],
+    page: 1,
+    limit: 10,
+    total: 0,
+    pages: 0
   })
-  const activeCount = students.filter(student => student.active).length
-  const selectedStudent = students.find(s => s.id === selectedId) ?? null
-  const existingEmails = students.map(s => s.email)
-  const availableFields = Array.from(
-    new Set(students.map(s => s.fieldOfStudy))
-  ).sort((a, b) => a.localeCompare(b, "pl"))
+  const [status, setStatus] = useState("loading")
+  const [error, setError] = useState("")
+  const [reloadKey, setReloadKey] = useState(0)
+
+  // Przygotowanie pod Zadanie 8.8 (aktywny filtr odróżnia "Brak wyników" od "Brak studentów")
+  const hasActiveFilters = false
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadStudents() {
+      setStatus("loading")
+      setError("")
+      try {
+        const data = await studentsApi.list("?page=1&limit=10", {
+          signal: controller.signal
+        })
+        setPageData(data)
+        setStatus("data")
+      } catch (err) {
+        if (err.name === "AbortError") return
+        setError(err.message)
+        setStatus("error")
+      }
+    }
+
+    loadStudents()
+    return () => controller.abort()
+  }, [reloadKey])
+
+  if (status === "loading") {
+    return <p>Ładowanie studentów...</p>
+  }
+
+  if (status === "error") {
+    return (
+      <section role="alert" className="student-card">
+        <p>{error}</p>
+        <button
+          type="button"
+          onClick={() => setReloadKey(value => value + 1)}
+        >
+          Spróbuj ponownie
+        </button>
+      </section>
+    )
+  }
 
   return (
     <>
-      <StudentSummary
-        total={students.length}
-        active={activeCount}
-        filtered={visibleStudents.length}
-      />
+      <section aria-label="Podsumowanie i paginacja" className="student-summary">
+        <p>Wszyscy studenci (total): {pageData.total}</p>
+        <p>
+          Strona: {pageData.page} z {pageData.pages}
+        </p>
+      </section>
 
-      <div className="toolbar">
-        <button
-          type="button"
-          onClick={() => setIsFormOpen(current => !current)}
-        >
-          {isFormOpen ? "Zamknij formularz" : "Dodaj nowego studenta"}
-        </button>
-
-        <button type="button" onClick={handleReset}>
-          Przywróć dane przykładowe
-        </button>
-      </div>
-
-      {isFormOpen && (
-        <StudentForm
-          onAdd={handleAddStudent}
-          existingEmails={existingEmails}
+      {pageData.items.length === 0 ? (
+        <p>{hasActiveFilters ? "Brak wyników." : "Brak studentów."}</p>
+      ) : (
+        <StudentList
+          students={pageData.items}
+          totalCount={pageData.total}
+          onSelect={id => navigate(`/students/${id}`)}
         />
       )}
-
-      <StudentFilters
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        fieldOfStudy={fieldOfStudy}
-        onFieldChange={setFieldOfStudy}
-        availableFields={availableFields}
-        sort={sort}
-        onSortChange={setSort}
-        order={order}
-        onOrderChange={setOrder}
-      />
-
-      <StudentDetails
-        student={selectedStudent}
-        onClose={() => setSelectedId(null)}
-      />
-
-      <StudentList
-        students={visibleStudents}
-        totalCount={students.length}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        onDelete={handleDeleteStudent}
-        onToggleActive={onToggleActive}
-      />
     </>
   )
 }

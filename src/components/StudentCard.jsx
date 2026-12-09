@@ -23,7 +23,8 @@ export default function StudentCard({
           <input
             type="checkbox"
             checked={student.active}
-            onChange={() => onToggleActive(student.id)}
+            disabled={!onToggleActive}
+            onChange={() => onToggleActive?.(student.id)}
           />
           Aktywny
         </label>
@@ -32,14 +33,17 @@ export default function StudentCard({
           Szczegóły
         </Link>
 
-        <button type="button" onClick={() => onSelect(student.id)}>
-          Podgląd
-        </button>
+        {onSelect && (
+          <button type="button" onClick={() => onSelect(student.id)}>
+            Podgląd
+          </button>
+        )}
 
         <button
           type="button"
+          disabled={!onDelete}
           aria-label={`Usuń ${student.fullName}`}
-          onClick={() => onDelete(student.id)}
+          onClick={() => onDelete?.(student.id)}
         >
           Usuń
         </button>
