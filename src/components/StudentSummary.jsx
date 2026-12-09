@@ -1,9 +1,13 @@
-export default function StudentSummary({ total, active, filtered }) {
+export default function StudentSummary({ total, page, pages, activeCount }) {
   return (
-    <section aria-label="Podsumowanie" className="student-summary">
-      <p>Wszyscy studenci: {total}</p>
-      <p>Aktywni studenci: {active}</p>
-      <p>Wyniki filtrowania: {filtered}</p>
+    <section aria-label="Podsumowanie i paginacja" className="student-summary">
+      <p>Wszyscy studenci (total): {total}</p>
+      {typeof activeCount === "number" && (
+        <p>Aktywni na stronie: {activeCount}</p>
+      )}
+      <p>
+        Strona: {page} z {pages}
+      </p>
     </section>
   )
 }

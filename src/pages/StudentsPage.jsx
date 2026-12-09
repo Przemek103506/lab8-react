@@ -4,6 +4,7 @@ import { studentsApi } from "../api/studentsApi"
 import StudentList from "../components/StudentList"
 import StudentForm from "../components/StudentForm"
 import StudentFilters from "../components/StudentFilters"
+import StudentSummary from "../components/StudentSummary"
 import { toFieldErrors, toStudentPayload } from "../utils/studentPayload"
 import { buildQueryString } from "../utils/queryString"
 
@@ -141,14 +142,16 @@ export default function StudentsPage() {
       )
     : pageData.items
 
+  const activeOnPage = pageData.items.filter(s => s.active).length
+
   return (
     <>
-      <section aria-label="Podsumowanie i paginacja" className="student-summary">
-        <p>Wszyscy studenci (total): {pageData.total}</p>
-        <p>
-          Strona: {pageData.page} z {pageData.pages}
-        </p>
-      </section>
+      <StudentSummary
+        total={pageData.total}
+        page={pageData.page}
+        pages={pageData.pages}
+        activeCount={activeOnPage}
+      />
 
       <div className="toolbar">
         <button
