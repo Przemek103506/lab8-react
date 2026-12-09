@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 import { studentsApi } from "../api/studentsApi"
 import StudentList from "../components/StudentList"
+import StudentForm from "../components/StudentForm"
+import { toFieldErrors, toStudentPayload } from "../utils/studentPayload"
 
 export default function StudentsPage() {
   const navigate = useNavigate()
@@ -17,7 +19,11 @@ export default function StudentsPage() {
   const [error, setError] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
 
-  // Przygotowanie pod Zadanie 8.8 (aktywny filtr odróżnia "Brak wyników" od "Brak studentów")
+  const [isFormOpen, setIsFormOpen] = useState(true)
+  const [formStatus, setFormStatus] = useState("idle")
+  const [formError, setFormError] = useState("")
+  const [serverErrors, setServerErrors] = useState({})
+
   const hasActiveFilters = false
 
   useEffect(() => {
@@ -42,6 +48,23 @@ export default function StudentsPage() {
     loadStudents()
     return () => controller.abort()
   }, [reloadKey])
+
+  async function handleAdd(form) {
+    setFormStatus("saving")
+    setFormError("")
+    setServerErrors({})
+    try {
+      await studentsApi.create(toStudentPayload(form))
+      setFormStatus("success")
+      setReloadKey(key => key + 1)
+      return true
+    } catch (err) {
+      setFormStatus("error")
+      setFormError(err.message)
+      setServerErrors(toFieldErrors(err))
+      return false
+    }
+  }
 
   if (status === "loading") {
     return <p>Ładowanie studentów...</p>
@@ -69,6 +92,28 @@ export default function StudentsPage() {
           Strona: {pageData.page} z {pageData.pages}
         </p>
       </section>
+
+      <div className="toolbar">
+        <button
+          type="button"
+          onClick={() => setIsFormOpen(current => !current)}
+        >
+          {isFormOpen ? "Ukryj formularz" : "Dodaj nowego studenta"}
+        </button>
+      </div>
+
+      {isFormOpen && (
+        <section aria-label="Dodawanie studenta">
+          <h2>Dodaj studenta</h2>
+          {formError && <p role="alert">{formError}</p>}
+          <StudentForm
+            onSubmit={handleAdd}
+            serverErrors={serverErrors}
+            saving={formStatus === "saving"}
+            submitLabel="Dodaj studenta"
+          />
+        </section>
+      )}
 
       {pageData.items.length === 0 ? (
         <p>{hasActiveFilters ? "Brak wyników." : "Brak studentów."}</p>
