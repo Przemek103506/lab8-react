@@ -24,6 +24,9 @@ export default function StudentsPage() {
   const [formError, setFormError] = useState("")
   const [serverErrors, setServerErrors] = useState({})
 
+  const [togglingId, setTogglingId] = useState(null)
+  const [actionError, setActionError] = useState("")
+
   const hasActiveFilters = false
 
   useEffect(() => {
@@ -63,6 +66,22 @@ export default function StudentsPage() {
       setFormError(err.message)
       setServerErrors(toFieldErrors(err))
       return false
+    }
+  }
+
+  async function handleToggleActive(id) {
+    const student = pageData.items.find(s => s.id === id)
+    if (!student) return
+
+    setTogglingId(id)
+    setActionError("")
+    try {
+      await studentsApi.patch(id, { active: !student.active })
+      setReloadKey(key => key + 1)
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setTogglingId(null)
     }
   }
 
@@ -115,13 +134,17 @@ export default function StudentsPage() {
         </section>
       )}
 
+      {actionError && <p role="alert">{actionError}</p>}
+
       {pageData.items.length === 0 ? (
         <p>{hasActiveFilters ? "Brak wyników." : "Brak studentów."}</p>
       ) : (
         <StudentList
           students={pageData.items}
           totalCount={pageData.total}
+          togglingId={togglingId}
           onSelect={id => navigate(`/students/${id}`)}
+          onToggleActive={handleToggleActive}
         />
       )}
     </>
